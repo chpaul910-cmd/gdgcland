@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>診所回診日期助手 - Liquid Glass 版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --liquid-color-1: #6366f1;
+            --liquid-color-2: #ec4899;
+            --liquid-color-3: #f59e0b;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+            background: #e0f2fe;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #1e293b;
+        }
+
+        /* 液態流動背景動畫 */
+        .liquid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(45deg, #e0f2fe, #fdf2f8);
+            filter: blur(80px);
+        }
+
+        .blob {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: var(--liquid-color-1);
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: move 20s infinite alternate;
+        }
+
+        .blob-2 {
+            background: var(--liquid-color-2);
+            width: 400px;
+            height: 400px;
+            left: 50%;
+            animation-duration: 25s;
+            animation-delay: -5s;
+        }
+
+        .blob-3 {
+            background: var(--liquid-color-3);
+            width: 350px;
+            height: 350px;
+            bottom: 0;
+            right: 0;
+            animation-duration: 18s;
+            animation-delay: -2s;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%) rotate(0deg); }
+            to { transform: translate(20%, 20%) rotate(360deg); }
+        }
+
+        /* 玻璃擬態樣式 */
+        .glass-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .input-glass {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(5px);
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .copy-button {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .ig-gradient {
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- 背景動態裝飾 -->
+    <div class="liquid-bg">
+        <div class="blob"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="max-w-md w-full glass-container rounded-[2.5rem] overflow-hidden my-6">
+        
+        <!-- Header -->
+        <div class="p-8 text-center bg-white/20 border-b border-white/30">
+            <h1 class="text-3xl font-black text-slate-800 mb-1 tracking-tight">診所回診助手</h1>
+            <p class="text-slate-500 text-sm font-medium">快速、準確、專業的日期管家</p>
+        </div>
+
+        <!-- Today Section -->
+        <div class="p-6 text-center">
+            <div id="current-year-info" class="text-sm font-black text-blue-600 mb-1 tracking-widest bg-blue-50/50 inline-block px-4 py-1 rounded-full border border-blue-200/50">
+                載入年份中...
+            </div>
+            <div class="mt-4">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">今日日期</span>
+                <div id="today-display" class="text-3xl font-black text-slate-800 mt-1">
+                    載入中...
+                </div>
+            </div>
+        </div>
+
+        <!-- 常用間隔區塊 -->
+        <div class="px-6 pb-6 space-y-3">
+            <div class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2 mb-2">常用回診間隔</div>
+            <div class="grid grid-cols-1 gap-3">
+                <!-- 7, 14, 28, 30, 56, 84 -->
+                <div class="glass-card rounded-2xl p-4 flex justify-between items-center" id="card-7">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-amber-600 bg-amber-100/60 px-2 py-0.5 rounded-md w-fit mb-2">7 天後 (1週)</span>
+                        <div id="day-7" class="text-xl font-black text-slate-800">--月--日</div>
+                    </div>
+                    <div id="weekday-7" class="text-lg font-bold text-amber-500">星期-</div>
+                </div>
+                <div class="glass-card rounded-2xl p-4 flex justify-between items-center" id="card-14">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-emerald-600 bg-emerald-100/60 px-2 py-0.5 rounded-md w-fit mb-2">14 天後 (2週)</span>
+                        <div id="day-14" class="text-xl font-black text-slate-800">--月--日</div>
+                    </div>
+                    <div id="weekday-14" class="text-lg font-bold text-emerald-500">星期-</div>
+                </div>
+                <div class="glass-card rounded-2xl p-4 flex justify-between items-center" id="card-28">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-blue-600 bg-blue-100/60 px-2 py-0.5 rounded-md w-fit mb-2">28 天後 (4週)</span>
+                        <div id="day-28" class="text-xl font-black text-slate-800">--月--日</div>
+                    </div>
+                    <div id="weekday-28" class="text-lg font-bold text-blue-500">星期-</div>
+                </div>
+                <div class="glass-card rounded-2xl p-4 flex justify-between items-center" id="card-30">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-purple-600 bg-purple-100/60 px-2 py-0.5 rounded-md w-fit mb-2">30 天後 (約1月)</span>
+                        <div id="day-30" class="text-xl font-black text-slate-800">--月--日</div>
+                    </div>
+                    <div id="weekday-30" class="text-lg font-bold text-purple-500">星期-</div>
+                </div>
+                <!-- 56 Days (New) -->
+                <div class="glass-card rounded-2xl p-4 flex justify-between items-center" id="card-56">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-rose-600 bg-rose-100/60 px-2 py-0.5 rounded-md w-fit mb-2">56 天後 (8週)</span>
+                        <div id="day-56" class="text-xl font-black text-slate-800">--月--日</div>
+                    </div>
+                    <div id="weekday-56" class="text-lg font-bold text-rose-500">星期-</div>
+                </div>
+                <!-- 84 Days (New) -->
+                <div class="glass-card rounded-2xl p-4 flex justify-between items-center" id="card-84">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-indigo-600 bg-indigo-100/60 px-2 py-0.5 rounded-md w-fit mb-2">84 天後 (12週)</span>
+                        <div id="day-84" class="text-xl font-black text-slate-800">--月--日</div>
+                    </div>
+                    <div id="weekday-84" class="text-lg font-bold text-indigo-500">星期-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 自定義輸入區塊 -->
+        <div class="p-6 bg-white/10 border-t border-white/20">
+            <div class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-2 mb-3">其它天數查詢</div>
+            <div class="relative">
+                <input type="number" id="custom-days-input" placeholder="輸入天數" 
+                       class="w-full px-6 py-4 input-glass rounded-2xl focus:ring-4 focus:ring-orange-200 outline-none transition-all text-xl font-black text-slate-800">
+                <span class="absolute right-6 top-1/2 -translate-y-1/2 text-slate-400 font-bold">天後</span>
+            </div>
+            <div id="custom-result-card" class="mt-4 hidden">
+                <div class="glass-card bg-orange-100/30 border-orange-200/50 rounded-2xl p-4 flex justify-between items-center">
+                    <div>
+                        <span id="custom-label" class="text-[10px] font-black text-orange-600 bg-orange-100/60 px-2 py-0.5 rounded-md w-fit mb-2">-- 天後</span>
+                        <div id="custom-day-display" class="text-xl font-black text-slate-800">--月--日</div>
+                    </div>
+                    <div id="custom-weekday-display" class="text-lg font-bold text-orange-500">星期-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 年份轉換與年齡計算 -->
+        <div class="p-6 bg-white/20 border-t border-white/30">
+            <div class="mb-5 flex justify-between items-center">
+                <span class="text-xl font-black text-blue-700 uppercase tracking-tight">年份轉換 & 年齡計算</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="space-y-2">
+                    <label class="text-[10px] text-slate-500 ml-1 font-black">西元年 (A.D.)</label>
+                    <input type="number" id="ad-year-input" placeholder="例如 1995" 
+                           class="w-full px-4 py-3 input-glass rounded-2xl focus:ring-4 focus:ring-blue-200 outline-none text-center font-black text-slate-700 text-lg">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-slate-500 ml-1 font-black">民國年 (R.O.C.)</label>
+                    <input type="number" id="roc-year-input" placeholder="例如 84" 
+                           class="w-full px-4 py-3 input-glass rounded-2xl focus:ring-4 focus:ring-blue-200 outline-none text-center font-black text-slate-700 text-lg">
+                </div>
+            </div>
+
+            <div class="mb-4 flex items-center gap-3 px-1">
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="precise-age-toggle" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    <span class="ml-3 text-xs font-bold text-slate-600">輸入月日精確計算實歲</span>
+                </label>
+            </div>
+
+            <div id="precise-inputs" class="grid grid-cols-2 gap-4 mb-4 hidden animate-in fade-in slide-in-from-top-2 duration-300">
+                <div class="space-y-2">
+                    <label class="text-[10px] text-slate-500 ml-1 font-black">出生月份</label>
+                    <input type="number" id="birth-month-input" placeholder="1-12" min="1" max="12"
+                           class="w-full px-4 py-3 input-glass rounded-2xl focus:ring-4 focus:ring-blue-200 outline-none text-center font-black text-slate-700 text-lg">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] text-slate-500 ml-1 font-black">出生日期</label>
+                    <input type="number" id="birth-day-input" placeholder="1-31" min="1" max="31"
+                           class="w-full px-4 py-3 input-glass rounded-2xl focus:ring-4 focus:ring-blue-200 outline-none text-center font-black text-slate-700 text-lg">
+                </div>
+            </div>
+
+            <div id="age-display-box" class="mt-5 hidden glass-card rounded-3xl p-5 text-center shadow-inner">
+                <p class="text-xs text-slate-500 font-bold mb-1">此人目前為</p>
+                <p class="text-3xl font-black text-blue-600"><span id="calculated-age">--</span> <span class="text-lg">歲</span></p>
+                <p id="age-method-hint" class="text-[10px] text-slate-400 font-bold mt-1">(僅依年份粗估)</p>
+            </div>
+        </div>
+
+        <!-- 複製按鈕 -->
+        <div class="px-8 pb-10 pt-4">
+            <button id="copy-btn" class="copy-button w-full text-white font-black py-5 rounded-3xl transition duration-300 flex items-center justify-center gap-3 active:scale-95 hover:brightness-110">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                <span class="text-lg">複製日期資訊</span>
+            </button>
+            <div id="toast" class="hidden text-center mt-4 text-sm text-emerald-600 font-black animate-bounce">
+                ✅ 已成功複製到剪貼簿！
+            </div>
+        </div>
+    </div>
+
+    <!-- 署名與推廣區塊 -->
+    <div class="w-full max-w-md px-4 text-center pb-8">
+        <div class="glass-container rounded-[2rem] p-6 border-white/40">
+            <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                本服務由 <span class="font-black text-blue-600">勳雞</span> 提供。他今年的目標是努力衝 IG 人數，<br>
+                要感謝的話請追蹤他，看他的 IG 廢片和旅遊資訊。
+            </p>
+            <a href="https://www.instagram.com/chpaul910?igsh=aXZrbHJvMzZ1NXU%3D&utm_source=qr" 
+               target="_blank" 
+               class="ig-gradient inline-flex items-center gap-2 px-8 py-3 text-white rounded-2xl text-sm font-black shadow-lg hover:shadow-xl transition-all active:scale-95">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.058-1.69-.072-4.949-.072zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                </svg>
+                勳雞 IG
+            </a>
+        </div>
+    </div>
+
+    <script>
+        let presetDatesText = "";
+        let customDateText = "";
+        let currentYearAD = new Date().getFullYear();
+        let currentMonth = new Date().getMonth() + 1;
+        let currentDate = new Date().getDate();
+
+        function formatDate(date) {
+            const m = date.getMonth() + 1;
+            const d = date.getDate();
+            const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+            const w = weekdays[date.getDay()];
+            return {
+                main: `${m} 月 ${d} 日`,
+                full: `${m}月${d}日 (${w})`,
+                weekday: w
+            };
+        }
+
+        function calculatePresetDates() {
+            const today = new Date();
+            const todayInfo = formatDate(today);
+            document.getElementById('today-display').innerText = todayInfo.full;
+
+            const currentYearROC = currentYearAD - 1911;
+            document.getElementById('current-year-info').innerText = `西元 ${currentYearAD} 年 | 民國 ${currentYearROC} 年`;
+
+            const offsets = [7, 14, 28, 30, 56, 84]; // Added 56 and 84
+            presetDatesText = `今日日期：${todayInfo.full}\n--- 回診提醒 ---\n`;
+
+            offsets.forEach(offset => {
+                const targetDate = new Date();
+                targetDate.setDate(today.getDate() + offset);
+                const info = formatDate(targetDate);
+                
+                const dayElem = document.getElementById(`day-${offset}`);
+                const weekdayElem = document.getElementById(`weekday-${offset}`);
+                
+                if(dayElem) dayElem.innerText = info.main;
+                if(weekdayElem) weekdayElem.innerText = info.weekday;
+                
+                presetDatesText += `${offset}天後：${info.full}\n`;
+            });
+        }
+
+        function handleCustomInput(e) {
+            const days = parseInt(e.target.value);
+            const resultCard = document.getElementById('custom-result-card');
+            if (isNaN(days)) {
+                resultCard.classList.add('hidden');
+                customDateText = "";
+                return;
+            }
+            resultCard.classList.remove('hidden');
+            const today = new Date();
+            const targetDate = new Date();
+            targetDate.setDate(today.getDate() + days);
+            const info = formatDate(targetDate);
+            document.getElementById('custom-label').innerText = `${days} 天後`;
+            document.getElementById('custom-day-display').innerText = info.main;
+            document.getElementById('custom-weekday-display').innerText = info.weekday;
+            customDateText = `其它(${days}天後)：${info.full}\n`;
+        }
+
+        function updateAge() {
+            const adInput = document.getElementById('ad-year-input');
+            const birthYearAD = parseInt(adInput.value);
+            const ageDisplayBox = document.getElementById('age-display-box');
+            const ageSpan = document.getElementById('calculated-age');
+            const hint = document.getElementById('age-method-hint');
+
+            if (isNaN(birthYearAD) || birthYearAD > currentYearAD + 500 || birthYearAD < 1800) {
+                ageDisplayBox.classList.add('hidden');
+                return;
+            }
+
+            ageDisplayBox.classList.remove('hidden');
+            
+            const isPrecise = document.getElementById('precise-age-toggle').checked;
+            const bMonth = parseInt(document.getElementById('birth-month-input').value);
+            const bDay = parseInt(document.getElementById('birth-day-input').value);
+
+            let age = currentYearAD - birthYearAD;
+
+            if (isPrecise && !isNaN(bMonth) && !isNaN(bDay)) {
+                if (currentMonth < bMonth || (currentMonth === bMonth && currentDate < bDay)) {
+                    age--;
+                }
+                hint.innerText = "(已依生日精確計算實歲)";
+                hint.classList.remove('text-slate-400');
+                hint.classList.add('text-blue-500');
+            } else {
+                hint.innerText = "(僅依年份粗估)";
+                hint.classList.remove('text-blue-500');
+                hint.classList.add('text-slate-400');
+            }
+
+            ageSpan.innerText = age >= 0 ? age : 0;
+        }
+
+        function handleYearInput(type) {
+            const adInput = document.getElementById('ad-year-input');
+            const rocInput = document.getElementById('roc-year-input');
+            
+            if (type === 'ad') {
+                const adVal = parseInt(adInput.value);
+                if (!isNaN(adVal)) {
+                    rocInput.value = adVal - 1911;
+                } else {
+                    rocInput.value = '';
+                }
+            } else {
+                const rocVal = parseInt(rocInput.value);
+                if (!isNaN(rocVal)) {
+                    adInput.value = rocVal + 1911;
+                } else {
+                    adInput.value = '';
+                }
+            }
+            updateAge();
+        }
+
+        function togglePreciseInputs() {
+            const container = document.getElementById('precise-inputs');
+            if (document.getElementById('precise-age-toggle').checked) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+            updateAge();
+        }
+
+        function copyToClipboard() {
+            const finalCopyText = presetDatesText + customDateText;
+            const textarea = document.createElement('textarea');
+            textarea.value = finalCopyText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            const toast = document.getElementById('toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2000);
+        }
+
+        window.onload = function() {
+            calculatePresetDates();
+            document.getElementById('custom-days-input').addEventListener('input', handleCustomInput);
+            document.getElementById('copy-btn').onclick = copyToClipboard;
+            document.getElementById('ad-year-input').addEventListener('input', () => handleYearInput('ad'));
+            document.getElementById('roc-year-input').addEventListener('input', () => handleYearInput('roc'));
+            document.getElementById('precise-age-toggle').addEventListener('change', togglePreciseInputs);
+            document.getElementById('birth-month-input').addEventListener('input', updateAge);
+            document.getElementById('birth-day-input').addEventListener('input', updateAge);
+        };
+    </script>
+</body>
+</html>
